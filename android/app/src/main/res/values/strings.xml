@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">VAYAL LINK</string>
+    <string name="title_activity_main">VAYAL LINK</string>
+    <string name="package_name">in.vayallink.app</string>
+    <string name="custom_url_scheme">in.vayallink.app</string>
+</resources>

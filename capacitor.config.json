@@ -1,0 +1,6 @@
+{
+  "appId": "in.vayallink.app",
+  "appName": "VAYAL LINK",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}
