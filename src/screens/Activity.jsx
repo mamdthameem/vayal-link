@@ -154,6 +154,12 @@ export function Profile() {
         </button>
       </Card>
       <Card>
+        <div className="row between">
+          <b>{t('server_status')}</b>
+          <span className={'chip ' + (s.sync.status === 'online' ? 'ok' : s.sync.status === 'offline' ? 'warn' : '')}>{t('sync_' + s.sync.status)}</span>
+        </div>
+      </Card>
+      <Card>
         <div className="stack">
           <b>{t('language')}</b>
           <LangSwitch />

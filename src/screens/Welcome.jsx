@@ -106,7 +106,7 @@ export function ProfileForm({ phone = '', edit }) {
   const nav = useNav()
   const cur = edit ? s.users.find((u) => u.id === s.session.userId) : null
   const [f, setF] = useState(
-    cur || { name: '', phone, roles: ['farmer'], village: s.villages[0].id, lang: s.session.lang },
+    cur || { name: '', phone, roles: ['farmer'], village: '', lang: s.session.lang },
   )
   const [err, setErr] = useState('')
   const toggleRole = (r) => setF((x) => ({ ...x, roles: x.roles.includes(r) ? x.roles.filter((y) => y !== r) : [...x.roles, r] }))
@@ -129,9 +129,7 @@ export function ProfileForm({ phone = '', edit }) {
             ))}
           </div>
         </div>
-        <Field label={t('village')}>
-          <VillageSelect value={f.village} onChange={(e) => setF({ ...f, village: e.target.value })} />
-        </Field>
+        <VillageSelect value={f.village} onChange={(e) => setF({ ...f, village: e.target.value })} />
         <Field label={t('pref_lang')}>
           <select value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value })}>
             {LANGS.map(([k, label]) => (
@@ -146,6 +144,7 @@ export function ProfileForm({ phone = '', edit }) {
           className="btn block"
           onClick={() => {
             if (!f.name.trim() || f.phone.length !== 10 || !f.roles.length) return setErr(t('err_profile'))
+            if (!f.village) return setErr(t('err_village'))
             if (edit) {
               updateProfile({ name: f.name, phone: f.phone, roles: f.roles, village: f.village, lang: f.lang })
               setLang(f.lang)

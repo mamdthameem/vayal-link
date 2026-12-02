@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from './lib/i18n'
 import { NavCtx } from './components/ui'
+import { retrySync } from './lib/store'
 import { Welcome, ProfileForm } from './screens/Welcome'
 import Home from './screens/Home'
 import Harvest from './screens/Harvest'
@@ -83,6 +84,21 @@ export default function App() {
     document.documentElement.lang = s.session.lang
   }, [s.session.lang])
 
+  if (!s.sync.ready)
+    return (
+      <div className="welcome">
+        <div className="hero">
+          <div className="hero-logo">🌾</div>
+          <h1>VAYAL LINK</h1>
+          <p>{s.sync.status === 'offline' ? t('need_internet_first') : t('connecting')}</p>
+          {s.sync.status === 'offline' && (
+            <button className="btn" onClick={retrySync}>
+              {t('retry')}
+            </button>
+          )}
+        </div>
+      </div>
+    )
   if (!user) return <Welcome />
 
   const Screen = SCREENS[top.screen] || Home
@@ -90,6 +106,7 @@ export default function App() {
   return (
     <NavCtx.Provider value={nav}>
       <div className="app">
+        {s.sync.status === 'offline' && <div className="offline-bar">📴 {t('offline_banner')}</div>}
         <Screen key={stack.length + top.screen + JSON.stringify(top.params)} params={top.params} />
         <nav className="bottom-nav">
           {TABS.map(([k, icon, label]) => {

@@ -97,9 +97,7 @@ function PlanForm() {
           <Field label={t('variety_opt')}>
             <input value={f.variety} onChange={set('variety')} placeholder="ADT 45" />
           </Field>
-          <Field label={t('village')}>
-            <VillageSelect value={f.village} onChange={set('village')} />
-          </Field>
+          <VillageSelect value={f.village} onChange={set('village')} />
           <Field label={t('area_acres')}>
             <input type="number" inputMode="decimal" value={f.area} onChange={set('area')} />
           </Field>

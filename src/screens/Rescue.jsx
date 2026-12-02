@@ -35,9 +35,7 @@ export default function Rescue() {
           <Field label={t(unit === 'acre' ? 'area_acres' : 'affected_qty')}>
             <input type="number" inputMode="decimal" value={f.qty} onChange={set('qty')} />
           </Field>
-          <Field label={t('village')}>
-            <VillageSelect value={f.village} onChange={set('village')} />
-          </Field>
+          <VillageSelect value={f.village} onChange={set('village')} />
           <Field label={t('needed_by')}>
             <input type="date" min={todayISO()} value={f.date} onChange={set('date')} />
           </Field>

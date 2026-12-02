@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useT } from '../lib/i18n'
 import { compressImage, fmtDate, rupees } from '../lib/util'
 import { CATEGORIES } from '../lib/config'
-import { sendBooking, report } from '../lib/store'
+import { sendBooking, report, ensureVillage, getState } from '../lib/store'
 
 export const NavCtx = createContext(null)
 export const useNav = () => useContext(NavCtx)
@@ -127,92 +127,64 @@ export function useDraft(key, initial) {
 
 // Location picker: State → District → Block → Village, one step at a time.
 // No GPS or address fields; the village carries the (approximate) location.
+// Location as four plain text boxes (State, District, Block, Village).
+// The typed village is matched to a known village (any language, same
+// block/district/state when typed); if none matches, a new village record is
+// created when the person leaves the field, so distance matching keeps working.
+const norm = (x) => (x || '').trim().toLowerCase()
+export function findVillage(villages, f) {
+  const name = norm(f.village)
+  if (!name) return null
+  const sameName = villages.filter((v) => [v.name, v.ta, v.ml, v.hi, v.kn].some((n) => norm(n) === name))
+  const fits = sameName.filter((v) => ['state', 'district', 'block'].every((k) => !norm(f[k]) || norm(f[k]) === norm(v[k])))
+  return fits[0]?.id || null
+}
+
 export function VillageSelect({ value, onChange }) {
-  const { s, t, village } = useT()
-  const cur = s.villages.find((v) => v.id === value)
-  const [open, setOpen] = useState(false)
-  const [sel, setSel] = useState({})
-  const [q, setQ] = useState('')
+  const { s, t, villageName } = useT()
+  const fromV = (v) => ({ state: v?.state || '', district: v?.district || '', block: v?.block || '', village: v ? villageName(v) : '' })
+  const [f, setF] = useState(() => fromV(s.villages.find((v) => v.id === value)))
+  const lastId = useRef(value)
   useEffect(() => {
-    if (!open) return
-    const close = () => setOpen(false)
-    window.addEventListener('vayal:close-sheet', close)
-    return () => window.removeEventListener('vayal:close-sheet', close)
-  }, [open])
-  const uniq = (arr) => [...new Set(arr)].sort()
-  const step = !sel.state ? 'state' : !sel.district ? 'district' : !sel.block ? 'block' : 'village'
-  const inState = s.villages.filter((v) => v.state === sel.state)
-  const inDistrict = inState.filter((v) => v.district === sel.district)
-  const inBlock = inDistrict.filter((v) => v.block === sel.block)
-  const options =
-    step === 'state'
-      ? uniq(s.villages.map((v) => v.state)).map((x) => ({ key: x, label: x }))
-      : step === 'district'
-        ? uniq(inState.map((v) => v.district)).map((x) => ({ key: x, label: x }))
-        : step === 'block'
-          ? uniq(inDistrict.map((v) => v.block)).map((x) => ({ key: x, label: x }))
-          : inBlock.map((v) => ({ key: v.id, label: village(v.id) }))
-  const shown = options.filter((o) => !q.trim() || o.label.toLowerCase().includes(q.trim().toLowerCase()))
-  const choose = (key) => {
-    setQ('')
-    if (step === 'village') {
-      onChange({ target: { value: key, type: 'select' } })
-      setOpen(false)
-    } else setSel((x) => ({ ...x, [step]: key }))
+    if (value === lastId.current) return
+    lastId.current = value
+    setF(fromV(s.villages.find((v) => v.id === value)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value])
+  const pick = (id) => {
+    if (!id || id === value) return
+    lastId.current = id
+    onChange({ target: { value: id, type: 'select' } })
   }
-  const back = () => {
-    setQ('')
-    setSel((x) => (x.block ? { ...x, block: undefined } : x.district ? { ...x, district: undefined } : {}))
+  const change = (k) => (e) => {
+    const nf = { ...f, [k]: e.target.value }
+    setF(nf)
+    pick(findVillage(s.villages, nf))
+  }
+  const commitTyped = () => {
+    if (!f.village.trim()) return
+    pick(findVillage(getState().villages, f) || ensureVillage({ ...f, village: f.village.trim() }))
+  }
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort()
+  const scope = (k) => s.villages.filter((v) => ['state', 'district', 'block'].slice(0, ['state', 'district', 'block', 'village'].indexOf(k)).every((p) => !norm(f[p]) || norm(f[p]) === norm(v[p])))
+  const opts = {
+    state: uniq(s.villages.map((v) => v.state)),
+    district: uniq(scope('district').map((v) => v.district)),
+    block: uniq(scope('block').map((v) => v.block)),
+    village: uniq(scope('village').map((v) => villageName(v))),
   }
   return (
     <>
-      <button
-        type="button"
-        className="village-btn"
-        onClick={() => {
-          setSel({})
-          setOpen(true)
-        }}
-      >
-        <span>
-          📍 {cur ? village(cur.id) : t('choose_village')}
-          {cur && <small className="loc-path">{[cur.block, cur.district, cur.state].join(', ')}</small>}
-        </span>
-        <small>{t('change')}</small>
-      </button>
-      {open && (
-        <div className="sheet-backdrop" data-sheet-open onClick={() => setOpen(false)}>
-          <div className="sheet" role="dialog" aria-label={t('loc_' + step)} onClick={(e) => e.stopPropagation()}>
-            <div className="row between">
-              <h3>{t('loc_' + step)}</h3>
-              <button type="button" className="icon-btn dark" aria-label="Close" onClick={() => setOpen(false)}>
-                ✕
-              </button>
-            </div>
-            <ol className="loc-steps">
-              {['state', 'district', 'block', 'village'].map((k) => (
-                <li key={k} className={k === step ? 'on' : sel[k] ? 'done' : ''}>
-                  {sel[k] || t('lvl_' + k)}
-                </li>
-              ))}
-            </ol>
-            {options.length > 6 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} />}
-            <div className="village-list">
-              {shown.map((o) => (
-                <button type="button" key={o.key} className={'village-opt' + (o.key === value ? ' on' : '')} onClick={() => choose(o.key)}>
-                  {o.label} {step !== 'village' && <span className="chev">›</span>}
-                </button>
-              ))}
-              {shown.length === 0 && <p className="hint">{t('village_not_found')}</p>}
-            </div>
-            {step !== 'state' && (
-              <button type="button" className="btn ghost small" onClick={back}>
-                ← {t('back')}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {['state', 'district', 'block', 'village'].map((k) => (
+        <Field key={k} label={t('lvl_' + k)}>
+          <input value={f[k]} onChange={change(k)} onBlur={commitTyped} list={'loc-' + k} autoComplete="off" />
+          <datalist id={'loc-' + k}>
+            {opts[k].map((o) => (
+              <option key={o} value={o} />
+            ))}
+          </datalist>
+        </Field>
+      ))}
     </>
   )
 }

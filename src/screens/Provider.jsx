@@ -232,9 +232,7 @@ function ListingForm({ id }) {
           <Field label={t('service_radius')}>
             <input type="number" value={f.radius} onChange={set('radius')} />
           </Field>
-          <Field label={t('village')}>
-            <VillageSelect value={f.village} onChange={set('village')} />
-          </Field>
+          <VillageSelect value={f.village} onChange={set('village')} />
         </div>
         <Field label={t('description')}>
           <textarea rows={2} value={f.description} onChange={set('description')} />

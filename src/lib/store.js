@@ -2,14 +2,18 @@ import { useSyncExternalStore } from 'react'
 import { buildSeed } from './seed'
 import { uid, todayISO } from './util'
 import { estimateCost } from './config'
+import { backend } from './backend'
 
 // ---------------------------------------------------------------------------
-// Local, on-device data store. Everything lives in localStorage so the demo
-// works offline. All reads/writes go through this file, so it can later be
-// swapped for a real backend (e.g. Supabase) without touching the screens.
+// Data store. All reads/writes go through this file. The data is kept on the
+// phone (localStorage) and, when a backend is configured (see backend.js),
+// shared live with every other phone: each record is one server row; local
+// changes are pushed as row diffs and other phones' changes arrive in real time.
+// The logged-in session (who is using this phone) always stays on the phone.
 // ---------------------------------------------------------------------------
 
-const KEY = 'vayal_link_data_v2'
+const KEY = backend ? 'vayal_link_online_v1' : 'vayal_link_data_v2'
+const SYNC_KEY = 'vayal_link_synced_v1' // last server state this phone saw
 const SESSION_KEY = 'vayal_link_session_v1'
 
 function safeLoad(key) {
@@ -29,20 +33,205 @@ function safeSave(key, val) {
   }
 }
 
-let data = safeLoad(KEY) || buildSeed()
+let synced = backend ? safeLoad(SYNC_KEY) : null // { 'coll/id': json } or null if never synced
+let data = (backend ? synced && safeLoad(KEY) : safeLoad(KEY)) || buildSeed()
 let session = safeLoad(SESSION_KEY) || { userId: null, lang: 'en' }
-let snapshot = { ...data, session }
+// sync.status: 'local' (no server configured) | 'loading' | 'online' | 'offline'
+let sync = { status: backend ? 'loading' : 'local', ready: !backend || !!synced }
+let snapshot = { ...data, session, sync }
 const listeners = new Set()
 
 function emit() {
-  snapshot = { ...data, session }
+  snapshot = { ...data, session, sync }
   listeners.forEach((l) => l())
 }
-function commit() {
+function saveLocal() {
   if (!safeSave(KEY, data)) console.warn('Storage full: data kept in memory only')
+  if (synced) safeSave(SYNC_KEY, synced)
   safeSave(SESSION_KEY, session)
+}
+function commit() {
+  saveLocal()
+  emit()
+  scheduleFlush()
+}
+
+// ---- record <-> row mapping ----
+const COLLS = ['villages', 'users', 'listings', 'requests', 'bookings', 'plans', 'groups', 'residues', 'buyerReqs', 'offers', 'notifications', 'reports', 'audit']
+const META = ['masters', 'version', 'seededAt']
+const NEWEST_FIRST = ['notifications', 'audit']
+function toMap(d) {
+  const m = {}
+  COLLS.forEach((c) => (d[c] || []).forEach((r) => (m[c + '/' + r.id] = JSON.stringify(r))))
+  META.forEach((k) => d[k] !== undefined && (m['meta/' + k] = JSON.stringify({ id: k, value: d[k] })))
+  return m
+}
+function fromMap(m) {
+  const d = Object.fromEntries(COLLS.map((c) => [c, []]))
+  Object.entries(m).forEach(([k, json]) => {
+    const i = k.indexOf('/')
+    const coll = k.slice(0, i)
+    const rec = JSON.parse(json)
+    if (coll === 'meta') d[rec.id] = rec.value
+    else if (d[coll]) d[coll].push(rec)
+  })
+  NEWEST_FIRST.forEach((c) => d[c].sort((a, b) => b.ts - a.ts))
+  if (!d.masters) d.masters = buildSeed().masters
+  return d
+}
+const splitKey = (k) => {
+  const i = k.indexOf('/')
+  return { coll: k.slice(0, i), id: k.slice(i + 1) }
+}
+
+// ---- push local changes ----
+let flushing = false
+let again = false
+let retryTimer = null
+function scheduleFlush() {
+  if (!backend || !synced) return
+  if (flushing) {
+    again = true
+    return
+  }
+  flushing = true
+  Promise.resolve()
+    .then(flush)
+    .catch((e) => {
+      console.warn('Sync failed, will retry', e)
+      setStatus('offline')
+      clearTimeout(retryTimer)
+      retryTimer = setTimeout(scheduleFlush, 8000)
+    })
+    .finally(() => {
+      flushing = false
+      if (again) {
+        again = false
+        scheduleFlush()
+      }
+    })
+}
+async function flush() {
+  const local = toMap(data)
+  const up = Object.keys(local).filter((k) => local[k] !== synced[k])
+  const del = Object.keys(synced).filter((k) => !(k in local))
+  if (!up.length && !del.length) return
+  if (up.length) await backend.upsert(up.map((k) => ({ ...splitKey(k), data: JSON.parse(local[k]) })))
+  if (del.length) await backend.remove(del.map(splitKey))
+  up.forEach((k) => (synced[k] = local[k]))
+  del.forEach((k) => delete synced[k])
+  safeSave(SYNC_KEY, synced)
+  if (sync.status !== 'online' && liveUp) setStatus('online')
+}
+
+// ---- pull: full load (start, reconnect, app resume) ----
+let loading = null
+function load() {
+  if (!backend) return Promise.resolve()
+  return (loading ||= (async () => {
+    try {
+      const rows = await backend.fetchAll()
+      if (!rows.length) {
+        // Empty server: this phone sets up the shared demo data.
+        const seed = buildSeed()
+        const m = toMap(seed)
+        await backend.upsert(Object.keys(m).map((k) => ({ ...splitKey(k), data: JSON.parse(m[k]) })))
+        synced = m
+        data = seed
+      } else {
+        const server = {}
+        rows.forEach((r) => (server[r.coll + '/' + r.id] = JSON.stringify(r.data)))
+        const merged = { ...server }
+        if (synced) {
+          // Keep changes this phone made while offline; take everything else from the server.
+          const local = toMap(data)
+          Object.keys(local).forEach((k) => local[k] !== synced[k] && (merged[k] = local[k]))
+          Object.keys(synced).forEach((k) => !(k in local) && delete merged[k])
+        }
+        synced = server
+        data = fromMap(merged)
+      }
+      sync = { ...sync, ready: true }
+      if (session.userId && !data.users.some((u) => u.id === session.userId)) session = { ...session, userId: null }
+      setStatus(liveUp ? 'online' : 'offline')
+      saveLocal()
+      emit()
+      scheduleFlush()
+    } catch (e) {
+      console.warn('Could not reach server', e)
+      setStatus('offline')
+    } finally {
+      loading = null
+    }
+  })())
+}
+
+// ---- live changes from other phones ----
+let liveUp = false
+function setStatus(status) {
+  if (sync.status === status) return
+  sync = { ...sync, status }
   emit()
 }
+const refetching = new Set()
+let queue = []
+let queueTimer = null
+function applyRemote(type, row, old) {
+  queue.push([type, row, old])
+  if (!queueTimer) queueTimer = setTimeout(processQueue, 60)
+}
+function processQueue() {
+  queueTimer = null
+  const batch = queue
+  queue = []
+  if (!synced || !batch.length) return
+  const local = toMap(data)
+  let changed = false
+  for (const [type, row, old] of batch) {
+    const r = type === 'DELETE' ? old : row
+    if (!r?.coll || !r?.id) continue
+    const k = r.coll + '/' + r.id
+    if (type !== 'DELETE' && row.data === undefined) {
+      // Payload too large for realtime: fetch the row itself.
+      if (!refetching.has(k)) {
+        refetching.add(k)
+        backend
+          .fetchOne(r.coll, r.id)
+          .then((full) => full && applyRemote('UPDATE', full))
+          .catch(() => {})
+          .finally(() => refetching.delete(k))
+      }
+      continue
+    }
+    const dirty = local[k] !== synced[k] // changed on this phone and not pushed yet: ours wins
+    const json = type === 'DELETE' ? undefined : JSON.stringify(row.data)
+    if (json === undefined) delete synced[k]
+    else synced[k] = json
+    if (dirty) continue
+    if (json === undefined) delete local[k]
+    else local[k] = json
+    changed = true
+  }
+  if (!changed) return safeSave(SYNC_KEY, synced)
+  data = fromMap(local)
+  if (session.userId && !data.users.some((u) => u.id === session.userId)) session = { ...session, userId: null }
+  saveLocal()
+  emit()
+}
+
+if (backend) {
+  backend.subscribe(applyRemote, (st) => {
+    const wasUp = liveUp
+    liveUp = st === 'up'
+    if (liveUp && !wasUp) load() // (re)connected: catch up on anything missed
+    else if (!liveUp && sync.ready) setStatus('offline')
+  })
+  load()
+  if (typeof document !== 'undefined')
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && load())
+  if (typeof window !== 'undefined') window.addEventListener('online', () => load())
+}
+export const retrySync = () => load()
 
 export function useStore() {
   return useSyncExternalStore(
@@ -446,6 +635,24 @@ export function markAllRead() {
 export function resetDemo() {
   data = buildSeed()
   session = { userId: null, lang: session.lang }
+  commit() // online: pushes the fresh demo data and deletes everything else
+}
+
+// Village typed as free text: reuse a known one or create it, placed near the
+// other villages of the same block/district so distance matching still works.
+export function ensureVillage({ state, district, block, village }) {
+  const n = (x) => (x || '').trim().toLowerCase()
+  const near = [['block', 'district', 'state'], ['district', 'state'], ['state'], []]
+    .map((ks) => data.villages.filter((v) => ks.every((k) => n(v[k]) === n({ state, district, block }[k]))))
+    .find((vs) => vs.length) || []
+  const avg = (k, d) => (near.length ? near.reduce((a, v) => a + v[k], 0) / near.length : d)
+  const id = uid('v')
+  data.villages = [
+    ...data.villages,
+    { id, name: village, state: state.trim(), district: district.trim(), block: block.trim(), lat: +(avg('lat', 12.23) + (Math.random() - 0.5) * 0.02).toFixed(4), lng: +(avg('lng', 79.07) + (Math.random() - 0.5) * 0.02).toFixed(4) },
+  ]
+  log('create', 'village', id)
   commit()
+  return id
 }
 export const isExpired = (r) => r.expiry && r.expiry < todayISO()

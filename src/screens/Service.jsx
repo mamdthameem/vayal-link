@@ -42,9 +42,7 @@ export function ServiceSearch({ params }) {
           <Field label={t('date_needed')}>
             <input type="date" value={f.date} min={todayISO()} onChange={set('date')} />
           </Field>
-          <Field label={t('village')}>
-            <VillageSelect value={f.village} onChange={set('village')} />
-          </Field>
+          <VillageSelect value={f.village} onChange={set('village')} />
           <Field label={t('max_distance')}>
             <input type="number" value={f.maxDistance} onChange={set('maxDistance')} />
           </Field>

@@ -556,9 +556,7 @@ function ResidueForm({ onDone }) {
               <option value="tonne">{t('tonne')}</option>
             </select>
           </Field>
-          <Field label={t('village')}>
-            <VillageSelect value={f.village} onChange={set('village')} />
-          </Field>
+          <VillageSelect value={f.village} onChange={set('village')} />
           <Field label={t('condition')}>
             <select value={f.condition} onChange={set('condition')}>
               <option value="dry">{t('cond_dry')}</option>
@@ -648,9 +646,7 @@ function BuyerReqForm({ onDone }) {
               <option value="any">{t('cond_any')}</option>
             </select>
           </Field>
-          <Field label={t('village')}>
-            <VillageSelect value={f.village} onChange={set('village')} />
-          </Field>
+          <VillageSelect value={f.village} onChange={set('village')} />
           <Field label={t('max_distance')}>
             <input type="number" value={f.maxDistance} onChange={set('maxDistance')} />
           </Field>
