@@ -413,6 +413,19 @@ export const DICT = {
   add: ['Add', 'சேர்'],
   no_audit: ['No changes recorded yet.', 'இன்னும் மாற்றங்கள் பதிவாகவில்லை.'],
 
+  choose_village: ['Choose your village', 'உங்கள் கிராமத்தைத் தேர்ந்தெடுக்கவும்'],
+  change: ['Change', 'மாற்று'],
+  village_not_found: ['Nothing found', 'எதுவும் கிடைக்கவில்லை'],
+  search: ['Search', 'தேடு'],
+  loc_state: ['Select state', 'மாநிலத்தைத் தேர்ந்தெடுக்கவும்'],
+  loc_district: ['Select district', 'மாவட்டத்தைத் தேர்ந்தெடுக்கவும்'],
+  loc_block: ['Select block', 'வட்டாரத்தைத் தேர்ந்தெடுக்கவும்'],
+  loc_village: ['Select village', 'கிராமத்தைத் தேர்ந்தெடுக்கவும்'],
+  lvl_state: ['State', 'மாநிலம்'],
+  lvl_district: ['District', 'மாவட்டம்'],
+  lvl_block: ['Block', 'வட்டாரம்'],
+  lvl_village: ['Village', 'கிராமம்'],
+
   // statuses
   st_open: ['Open', 'திறந்துள்ளது'],
   st_booked: ['Booked', 'முன்பதிவானது'],

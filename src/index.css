@@ -135,7 +135,7 @@ input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; accent-color:
 .hero h1 { margin: 6px 0 4px; letter-spacing: 2px; font-size: 30px; }
 .hero p { margin: 0 0 12px; opacity: .92; }
 .hero-logo { font-size: 46px; }
-.lang-switch { display: inline-flex; background: rgba(0,0,0,.08); border-radius: 999px; padding: 3px; }
+.lang-switch { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; background: rgba(0,0,0,.08); border-radius: 16px; padding: 3px; }
 .hero .lang-switch { background: rgba(255,255,255,.18); }
 .lang-switch button { border: 0; background: none; padding: 7px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; min-height: 38px; }
 .lang-switch button.on { background: #fff; color: var(--green); }
@@ -230,3 +230,23 @@ table.cal { border-collapse: collapse; font-size: 12px; }
 .job-actions { margin: -4px 0 8px; padding: 0 4px; }
 .audit { font-size: 12.5px; padding: 4px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
 .audit code { font-size: 11px; color: var(--muted); }
+
+/* village prompt */
+.village-btn { width: 100%; min-height: 46px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; text-align: left; font-weight: 600; }
+.village-btn small { color: var(--green); font-weight: 700; flex: none; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 3000; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: #fff; width: 100%; max-width: 560px; max-height: 80vh; border-radius: 18px 18px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.sheet h3 { margin: 0; }
+.village-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.village-opt { text-align: left; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 12px; font-weight: 600; min-height: 48px; cursor: pointer; }
+.village-opt.on { border-color: var(--green); background: var(--green-l); color: var(--green-d); }
+.icon-btn.dark { color: var(--ink); }
+.loc-path { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.loc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.loc-steps li { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #eceee8; color: var(--muted); font-weight: 600; }
+.loc-steps li.done { background: var(--green-l); color: var(--green-d); }
+.loc-steps li.on { background: var(--green); color: #fff; }
+.village-opt { display: flex; justify-content: space-between; align-items: center; }
+.chev { font-size: 20px; color: var(--muted); }
+.grid2 > .field:has(.village-btn), .grid3 > .field:has(.village-btn) { grid-column: 1 / -1; }
+.village-btn > span { min-width: 0; }

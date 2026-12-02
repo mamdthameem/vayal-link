@@ -125,16 +125,95 @@ export function useDraft(key, initial) {
   return [form, set, clear, setForm]
 }
 
+// Location picker: State → District → Block → Village, one step at a time.
+// No GPS or address fields; the village carries the (approximate) location.
 export function VillageSelect({ value, onChange }) {
-  const { s, lang } = useT()
+  const { s, t, village } = useT()
+  const cur = s.villages.find((v) => v.id === value)
+  const [open, setOpen] = useState(false)
+  const [sel, setSel] = useState({})
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    if (!open) return
+    const close = () => setOpen(false)
+    window.addEventListener('vayal:close-sheet', close)
+    return () => window.removeEventListener('vayal:close-sheet', close)
+  }, [open])
+  const uniq = (arr) => [...new Set(arr)].sort()
+  const step = !sel.state ? 'state' : !sel.district ? 'district' : !sel.block ? 'block' : 'village'
+  const inState = s.villages.filter((v) => v.state === sel.state)
+  const inDistrict = inState.filter((v) => v.district === sel.district)
+  const inBlock = inDistrict.filter((v) => v.block === sel.block)
+  const options =
+    step === 'state'
+      ? uniq(s.villages.map((v) => v.state)).map((x) => ({ key: x, label: x }))
+      : step === 'district'
+        ? uniq(inState.map((v) => v.district)).map((x) => ({ key: x, label: x }))
+        : step === 'block'
+          ? uniq(inDistrict.map((v) => v.block)).map((x) => ({ key: x, label: x }))
+          : inBlock.map((v) => ({ key: v.id, label: village(v.id) }))
+  const shown = options.filter((o) => !q.trim() || o.label.toLowerCase().includes(q.trim().toLowerCase()))
+  const choose = (key) => {
+    setQ('')
+    if (step === 'village') {
+      onChange({ target: { value: key, type: 'select' } })
+      setOpen(false)
+    } else setSel((x) => ({ ...x, [step]: key }))
+  }
+  const back = () => {
+    setQ('')
+    setSel((x) => (x.block ? { ...x, block: undefined } : x.district ? { ...x, district: undefined } : {}))
+  }
   return (
-    <select value={value} onChange={onChange}>
-      {s.villages.map((v) => (
-        <option key={v.id} value={v.id}>
-          {lang === 'ta' ? v.ta : v.name}
-        </option>
-      ))}
-    </select>
+    <>
+      <button
+        type="button"
+        className="village-btn"
+        onClick={() => {
+          setSel({})
+          setOpen(true)
+        }}
+      >
+        <span>
+          📍 {cur ? village(cur.id) : t('choose_village')}
+          {cur && <small className="loc-path">{[cur.block, cur.district, cur.state].join(', ')}</small>}
+        </span>
+        <small>{t('change')}</small>
+      </button>
+      {open && (
+        <div className="sheet-backdrop" data-sheet-open onClick={() => setOpen(false)}>
+          <div className="sheet" role="dialog" aria-label={t('loc_' + step)} onClick={(e) => e.stopPropagation()}>
+            <div className="row between">
+              <h3>{t('loc_' + step)}</h3>
+              <button type="button" className="icon-btn dark" aria-label="Close" onClick={() => setOpen(false)}>
+                ✕
+              </button>
+            </div>
+            <ol className="loc-steps">
+              {['state', 'district', 'block', 'village'].map((k) => (
+                <li key={k} className={k === step ? 'on' : sel[k] ? 'done' : ''}>
+                  {sel[k] || t('lvl_' + k)}
+                </li>
+              ))}
+            </ol>
+            {options.length > 6 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} />}
+            <div className="village-list">
+              {shown.map((o) => (
+                <button type="button" key={o.key} className={'village-opt' + (o.key === value ? ' on' : '')} onClick={() => choose(o.key)}>
+                  {o.label} {step !== 'village' && <span className="chev">›</span>}
+                </button>
+              ))}
+              {shown.length === 0 && <p className="hint">{t('village_not_found')}</p>}
+            </div>
+            {step !== 'state' && (
+              <button type="button" className="btn ghost small" onClick={back}>
+                ← {t('back')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

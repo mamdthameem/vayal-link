@@ -86,7 +86,7 @@ export default function MapScreen() {
     g.clearLayers()
     s.villages.forEach((v) => {
       L.marker([v.lat, v.lng], {
-        icon: L.divIcon({ className: 'vlabel', html: `<span>${lang === 'ta' ? v.ta : v.name}</span>`, iconSize: [100, 18], iconAnchor: [50, -8] }),
+        icon: L.divIcon({ className: 'vlabel', html: `<span>${v[lang] || v.name}</span>`, iconSize: [100, 18], iconAnchor: [50, -8] }),
         interactive: false,
       }).addTo(g)
     })
@@ -121,7 +121,7 @@ export default function MapScreen() {
         <option value="all">{t('all_villages')}</option>
         {s.villages.map((v) => (
           <option key={v.id} value={v.id}>
-            {lang === 'ta' ? v.ta : v.name}
+            {v[lang] || v.name}
           </option>
         ))}
       </select>

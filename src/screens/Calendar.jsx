@@ -48,7 +48,7 @@ export default function Calendar({ params }) {
               <option value="all">{t('all')}</option>
               {s.villages.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {lang === 'ta' ? v.ta : v.name}
+                  {v[lang] || v.name}
                 </option>
               ))}
             </select>
@@ -73,7 +73,7 @@ export default function Calendar({ params }) {
                 <th className="cal-name">{t('resource')}</th>
                 {days.map((d) => (
                   <th key={d}>
-                    <small>{new Date(d + 'T12:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN', { weekday: 'narrow' })}</small>
+                    <small>{new Date(d + 'T12:00:00').toLocaleDateString(lang + '-IN', { weekday: 'narrow' })}</small>
                     <br />
                     {d.slice(8)}
                   </th>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from './lib/i18n'
 import { NavCtx } from './components/ui'
 import { Welcome, ProfileForm } from './screens/Welcome'
@@ -42,30 +42,37 @@ export default function App() {
     [],
   )
 
-  // Android hardware back button (Capacitor) and browser back
-  const onBack = useCallback(() => {
-    let handled = false
-    setStack((st) => {
-      if (st.length > 1) {
-        handled = true
-        return st.slice(0, -1)
-      }
-      return st
-    })
-    return handled
-  }, [])
+  // Android hardware back button: go to the previous screen like other apps.
+  // Only exit when already on the Home screen with nothing to go back to.
+  const stackRef = useRef(stack)
+  stackRef.current = stack
   useEffect(() => {
-    let remove
+    let handle
+    let cancelled = false
     import('@capacitor/app')
       .then(({ App: CapApp }) =>
         CapApp.addListener('backButton', () => {
-          if (!onBack()) CapApp.minimizeApp()
+          // close an open picker / sheet first
+          if (document.querySelector('[data-sheet-open]')) {
+            window.dispatchEvent(new Event('vayal:close-sheet'))
+            return
+          }
+          const st = stackRef.current
+          if (st.length > 1) setStack(st.slice(0, -1))
+          else if (st[0].screen !== 'home') setStack([{ screen: 'home', params: {} }])
+          else CapApp.exitApp()
         }),
       )
-      .then((h) => (remove = h))
+      .then((h) => {
+        if (cancelled) h?.remove?.()
+        else handle = h
+      })
       .catch(() => {})
-    return () => remove?.remove?.()
-  }, [onBack])
+    return () => {
+      cancelled = true
+      handle?.remove?.()
+    }
+  }, [])
 
   useEffect(() => {
     window.scrollTo(0, 0)

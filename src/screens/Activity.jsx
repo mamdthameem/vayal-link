@@ -5,6 +5,7 @@ import { CATEGORIES } from '../lib/config'
 import { fmtDate, fmtTime } from '../lib/util'
 import { BookingRow } from './Service'
 import { planStatus } from './Harvest'
+import { LangSwitch } from './Welcome'
 import { markAllRead, logout, resetDemo, setLang } from '../lib/store'
 import { availableKg } from '../lib/matching'
 
@@ -153,12 +154,9 @@ export function Profile() {
         </button>
       </Card>
       <Card>
-        <div className="row between">
+        <div className="stack">
           <b>{t('language')}</b>
-          <div className="lang-switch">
-            <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>English</button>
-            <button className={lang === 'ta' ? 'on' : ''} onClick={() => setLang('ta')}>தமிழ்</button>
-          </div>
+          <LangSwitch />
         </div>
       </Card>
       <div className="stack">

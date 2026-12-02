@@ -20,11 +20,11 @@ export function dayDiff(a, b) {
 export function fmtDate(iso, lang = 'en') {
   if (!iso) return '-'
   const d = new Date(iso + 'T12:00:00')
-  return d.toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', weekday: 'short' })
+  return d.toLocaleDateString((lang || 'en') + '-IN', { day: 'numeric', month: 'short', weekday: 'short' })
 }
 
 export function fmtTime(ts, lang = 'en') {
-  return new Date(ts).toLocaleString(lang === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return new Date(ts).toLocaleString((lang || 'en') + '-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export const rupees = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN')

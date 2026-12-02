@@ -263,6 +263,7 @@ function Masters() {
   const [ta, setTa] = useState('')
   const [lat, setLat] = useState('')
   const [lng, setLng] = useState('')
+  const [loc, setLoc] = useState({ state: s.villages[0]?.state || '', district: s.villages[0]?.district || '', block: s.villages[0]?.block || '' })
   const items = kind === 'village' ? s.villages.map((v) => ({ ...v, en: v.name })) : kind === 'type' ? s.masters.types[cat] : s.masters[kind]
   return (
     <>
@@ -277,7 +278,7 @@ function Masters() {
         {items.map((x) => (
           <div key={x.id} className="row between alt">
             <span>
-              {lbl(x)} <small className="sub">{x.ta && x.en ? `· ${x.en}` : ''}</small>
+              {lbl(x)} <small className="sub">{x.ta && x.en ? `· ${x.en}` : ''}{kind === 'village' ? ` · ${x.block}, ${x.district}, ${x.state}` : ''}</small>
             </span>
             {kind !== 'village' && (
               <button className="link-btn" onClick={() => removeMaster(kind, x.id, cat)}>
@@ -292,6 +293,13 @@ function Masters() {
         <input placeholder="English" value={en} onChange={(e) => setEn(e.target.value)} />
         <input placeholder="தமிழ்" value={ta} onChange={(e) => setTa(e.target.value)} />
         {kind === 'village' && (
+          <div className="grid3">
+            <input placeholder={t('lvl_state')} value={loc.state} onChange={(e) => setLoc({ ...loc, state: e.target.value })} />
+            <input placeholder={t('lvl_district')} value={loc.district} onChange={(e) => setLoc({ ...loc, district: e.target.value })} />
+            <input placeholder={t('lvl_block')} value={loc.block} onChange={(e) => setLoc({ ...loc, block: e.target.value })} />
+          </div>
+        )}
+        {kind === 'village' && (
           <div className="grid2">
             <input placeholder="Latitude" value={lat} onChange={(e) => setLat(e.target.value)} />
             <input placeholder="Longitude" value={lng} onChange={(e) => setLng(e.target.value)} />
@@ -301,7 +309,7 @@ function Masters() {
           className="btn small"
           disabled={!en || (kind === 'village' && (!lat || !lng))}
           onClick={() => {
-            if (kind === 'village') addMaster('village', { name: en, ta: ta || en, lat: Number(lat), lng: Number(lng) })
+            if (kind === 'village') addMaster('village', { name: en, ta: ta || en, lat: Number(lat), lng: Number(lng), ...loc })
             else addMaster(kind, { en, ta: ta || en }, cat)
             setEn('')
             setTa('')

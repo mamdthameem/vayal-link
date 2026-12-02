@@ -9,7 +9,7 @@ import { estimateCost } from './config'
 // swapped for a real backend (e.g. Supabase) without touching the screens.
 // ---------------------------------------------------------------------------
 
-const KEY = 'vayal_link_data_v1'
+const KEY = 'vayal_link_data_v2'
 const SESSION_KEY = 'vayal_link_session_v1'
 
 function safeLoad(key) {
@@ -428,7 +428,7 @@ export function adminResidue(id, changes) {
   commit()
 }
 export function addMaster(kind, item, category) {
-  if (kind === 'village') data.villages = [...data.villages, { id: uid('v'), block: data.villages[0]?.block, district: data.villages[0]?.district, ...item }]
+  if (kind === 'village') data.villages = [...data.villages, { id: uid('v'), state: data.villages[0]?.state, district: data.villages[0]?.district, block: data.villages[0]?.block, ...item }]
   else if (kind === 'type') data.masters = { ...data.masters, types: { ...data.masters.types, [category]: [...data.masters.types[category], { id: uid('t'), ...item }] } }
   else data.masters = { ...data.masters, [kind]: [...data.masters[kind], { id: uid(kind.slice(0, 2)), ...item }] }
   log('admin:add', kind, item.en || item.name)

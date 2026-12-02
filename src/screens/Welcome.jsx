@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useT } from '../lib/i18n'
+import { useT, LANGS } from '../lib/i18n'
 import { login, register, setLang, updateProfile } from '../lib/store'
 import { Field, VillageSelect, Card, useNav, Page } from '../components/ui'
 import { ROLES } from '../lib/config'
@@ -8,12 +8,11 @@ export function LangSwitch() {
   const { lang } = useT()
   return (
     <div className="lang-switch">
-      <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
-        English
-      </button>
-      <button className={lang === 'ta' ? 'on' : ''} onClick={() => setLang('ta')}>
-        தமிழ்
-      </button>
+      {LANGS.map(([k, label]) => (
+        <button key={k} className={lang === k ? 'on' : ''} onClick={() => setLang(k)}>
+          {label}
+        </button>
+      ))}
     </div>
   )
 }
@@ -110,7 +109,6 @@ export function ProfileForm({ phone = '', edit }) {
     cur || { name: '', phone, roles: ['farmer'], village: s.villages[0].id, lang: s.session.lang },
   )
   const [err, setErr] = useState('')
-  const v = s.villages.find((x) => x.id === f.village)
   const toggleRole = (r) => setF((x) => ({ ...x, roles: x.roles.includes(r) ? x.roles.filter((y) => y !== r) : [...x.roles, r] }))
   const body = (
     <div className="content">
@@ -134,13 +132,13 @@ export function ProfileForm({ phone = '', edit }) {
         <Field label={t('village')}>
           <VillageSelect value={f.village} onChange={(e) => setF({ ...f, village: e.target.value })} />
         </Field>
-        <p className="hint">
-          {t('block')}: {v?.block} · {t('district')}: {v?.district}
-        </p>
         <Field label={t('pref_lang')}>
           <select value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value })}>
-            <option value="en">English</option>
-            <option value="ta">தமிழ்</option>
+            {LANGS.map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
           </select>
         </Field>
         {err && <p className="error">{err}</p>}
