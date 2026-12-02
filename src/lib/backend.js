@@ -9,8 +9,9 @@
 // ---------------------------------------------------------------------------
 import { createClient } from '@supabase/supabase-js'
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://vfphpupwpfhzlolxpvan.supabase.co'
+// Publishable (public) key: safe to ship in the app; access is limited by the table's RLS policy.
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_BlKZkeEyiXD_B57cOmkIvA_AzVpJNDr'
 // Test-only: a small local server that mimics the same API (scripts/mock-backend.cjs).
 const MOCK_URL = import.meta.env.VITE_MOCK_BACKEND || ''
 

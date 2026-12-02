@@ -22,6 +22,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+      - name: Check server table
+        run: |
+          code=$(curl -s -o body.txt -w '%{http_code}' "https://vfphpupwpfhzlolxpvan.supabase.co/rest/v1/vl_records?select=coll&limit=1" -H "apikey: sb_publishable_BlKZkeEyiXD_B57cOmkIvA_AzVpJNDr" || echo 000)
+          echo "SERVER_CHECK=HTTP $code $(head -c 200 body.txt | tr '\n' ' ')" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx cap sync android
       - name: Show Android SDK (preinstalled on the runner)
@@ -42,4 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" VAYAL-LINK.apk --title "VAYAL LINK build ${{ github.run_number }}" --notes "Debug APK built from ${GITHUB_SHA::7}. Demo OTP: 1234." --latest
+          gh release create "$TAG" VAYAL-LINK.apk --title "VAYAL LINK build ${{ github.run_number }}" --notes "Debug APK built from ${GITHUB_SHA::7}. Demo OTP: 1234. Server check: ${SERVER_CHECK}" --latest
