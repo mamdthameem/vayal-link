@@ -1,0 +1,14 @@
+name: Check AI assistant
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call vayal-assistant
+        run: |
+          U=https://vfphpupwpfhzlolxpvan.supabase.co/functions/v1/vayal-assistant
+          K=sb_publishable_BlKZkeEyiXD_B57cOmkIvA_AzVpJNDr
+          o=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "$U")
+          p=$(curl -s -m 60 -w ' HTTP %{http_code}' -X POST "$U" -H "apikey: $K" -H "Authorization: Bearer $K" -H 'content-type: application/json' \
+            -d '{"lang":"ta","roles":["farmer"],"messages":[{"role":"user","content":"How do I book a tractor in this app? Answer in one sentence."}]}')
+          echo "::notice title=AI check::OPTIONS $o | POST $(echo "$p" | tr '\n' ' ' | head -c 600)"
