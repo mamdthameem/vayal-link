@@ -3,9 +3,9 @@
 // GEMINI_API_KEY from aistudio.google.com); the app only sends the chat.
 // Deploy: Supabase dashboard > Edge Functions > Deploy a new function > Via Editor,
 // name "vayal-assistant", paste this file, Deploy, and turn off "Verify JWT".
-// Optional secret GEMINI_MODEL to switch models (default gemini-2.5-flash).
+// Optional secret GEMINI_MODEL to switch models (default gemini-flash-latest).
 const KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
-const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
