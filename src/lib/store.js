@@ -635,6 +635,15 @@ export function addMaster(kind, item, category) {
   commit()
 }
 export function removeMaster(kind, id, category) {
+  if (kind === 'village') {
+    // Only villages nobody uses can be removed, so no record loses its location.
+    const used = ['users', 'listings', 'requests', 'plans', 'residues', 'buyerReqs'].some((c) => (data[c] || []).some((x) => x.village === id))
+    if (used) return 'in_use'
+    data.villages = data.villages.filter((v) => v.id !== id)
+    log('admin:remove', 'village', id)
+    commit()
+    return null
+  }
   if (kind === 'type') data.masters = { ...data.masters, types: { ...data.masters.types, [category]: data.masters.types[category].filter((x) => x.id !== id) } }
   else data.masters = { ...data.masters, [kind]: data.masters[kind].filter((x) => x.id !== id) }
   commit()

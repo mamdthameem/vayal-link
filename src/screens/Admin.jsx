@@ -301,6 +301,11 @@ function Masters() {
   const [lat, setLat] = useState('')
   const [lng, setLng] = useState('')
   const [loc, setLoc] = useState({ state: s.villages[0]?.state || '', district: s.villages[0]?.district || '', block: s.villages[0]?.block || '' })
+  const [msg, setMsg] = useState('')
+  const alertMsg = (m) => {
+    setMsg(m)
+    setTimeout(() => setMsg(''), 4000)
+  }
   const items = kind === 'village' ? s.villages.map((v) => ({ ...v, en: v.name })) : kind === 'type' ? s.masters.types[cat] : s.masters[kind]
   return (
     <>
@@ -311,17 +316,21 @@ function Masters() {
         <option value="village">{t('villages')}</option>
       </select>
       {kind === 'type' && <CategorySelect value={cat} onChange={(e) => setCat(e.target.value)} />}
+      {msg && <p className="error">{msg}</p>}
       <Card>
         {items.map((x) => (
           <div key={x.id} className="row between alt">
             <span>
               {lbl(x)} <small className="sub">{x.ta && x.en ? `· ${x.en}` : ''}{kind === 'village' ? ` · ${x.block}, ${x.district}, ${x.state}` : ''}</small>
             </span>
-            {kind !== 'village' && (
-              <button className="link-btn" onClick={() => removeMaster(kind, x.id, cat)}>
-                {t('remove')}
-              </button>
-            )}
+            <button
+              className="link-btn"
+              onClick={() => {
+                if (removeMaster(kind, x.id, cat) === 'in_use') alertMsg(t('village_in_use'))
+              }}
+            >
+              {t('remove')}
+            </button>
           </div>
         ))}
       </Card>
