@@ -94,14 +94,6 @@ export default function Home() {
         ))}
       </div>
 
-      <button className="assistant-card" onClick={() => nav.go('assistant')}>
-        <span className="m-icon">🤖</span>
-        <span>
-          <b>{t('assistant')}</b>
-          <small>{t('assistant_card')}</small>
-        </span>
-      </button>
-
       {highlights.length > 0 && (
         <>
           <h3 className="section-title">{t('for_you')}</h3>

@@ -43,7 +43,7 @@ http
         // Test stand-in for the AI function: echoes the language and last question.
         if (process.env.MOCK_AI_DOWN) return res.writeHead(500, cors).end('{}')
         const last = body.messages[body.messages.length - 1].content
-        return json({ reply: `[${body.lang}] You asked: ${last} (turns: ${body.messages.length}, roles: ${body.roles.join(',')})` })
+        return json({ reply: `**Steps** for: ${last}\n* Open **Find a service**\n* Tap *Post request*` })
       }
       if (url.pathname === '/upsert')
         body.forEach((r) => {

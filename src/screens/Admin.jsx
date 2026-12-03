@@ -3,7 +3,7 @@ import { useT } from '../lib/i18n'
 import { Page, Card, Tabs, Badge, Empty, Stat, CategorySelect, DemoTag, useNav } from '../components/ui'
 import { setUser, adminListing, adminResidue, resolveReport, addMaster, removeMaster } from '../lib/store'
 import { CATEGORIES } from '../lib/config'
-import { fmtTime, rupees } from '../lib/util'
+import { fmtTime, fmtDate, rupees } from '../lib/util'
 import { isExpired } from '../lib/store'
 
 export default function Admin() {
@@ -15,6 +15,7 @@ export default function Admin() {
         tabs={[
           ['summary', t('summary')],
           ['verify', t('verification')],
+          ['requests', t('requests')],
           ['listings', t('listings')],
           ['reports', `${t('reports')} (${s.reports.filter((r) => r.status === 'open').length})`],
           ['masters', t('categories')],
@@ -25,6 +26,7 @@ export default function Admin() {
       />
       {tab === 'summary' && <Summary />}
       {tab === 'verify' && <Verify />}
+      {tab === 'requests' && <Requests />}
       {tab === 'listings' && <Listings />}
       {tab === 'reports' && <Reports />}
       {tab === 'masters' && <Masters />}
@@ -82,6 +84,41 @@ function Summary() {
       <button className="btn ghost block" onClick={() => nav.go('map')}>
         🗺️ {t('mod_map')}
       </button>
+    </>
+  )
+}
+
+function Requests() {
+  const { t, s, lang, userName, village, typeName, crop } = useT()
+  const nav = useNav()
+  const reqs = [...s.requests].sort((a, b) => b.createdAt - a.createdAt)
+  const plans = [...s.plans].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+  return (
+    <>
+      {reqs.length + plans.length === 0 && <Empty text={t('nothing_yet')} />}
+      {plans.map((p) => (
+        <Card key={p.id} onClick={() => nav.go('harvest', { id: p.id })}>
+          <div className="row between">
+            <b>🌾 {t('mod_harvest')}: {crop(p.crop)} · {p.area} {t('u_acre')}</b>
+          </div>
+          <div className="sub">
+            {userName(p.farmerId)} · {village(p.village)} · {fmtDate(p.harvestDate, lang)}
+          </div>
+        </Card>
+      ))}
+      {reqs.map((r) => (
+        <Card key={r.id} onClick={() => nav.go('request', { id: r.id })}>
+          <div className="row between">
+            <b>
+              {r.module === 'rescue' ? '🆘' : CATEGORIES[r.category]?.icon} {typeName(r.category, r.type)}
+            </b>
+            <Badge status={r.status} />
+          </div>
+          <div className="sub">
+            {userName(r.requesterId)} · {village(r.village)} · {r.qty} {t('u_' + CATEGORIES[r.category]?.qtyUnit)} · {fmtDate(r.date, lang)}
+          </div>
+        </Card>
+      ))}
     </>
   )
 }

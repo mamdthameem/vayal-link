@@ -267,3 +267,8 @@ input[list]::-webkit-calendar-picker-indicator { display: none !important; }
 .chat-input { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; background: var(--bg, #f6f5ef); padding: 8px 0; }
 .chat-input textarea { flex: 1; resize: none; min-height: 46px; max-height: 120px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
 .link-btn.light { color: #fff; }
+.ai-fab { position: fixed; right: max(16px, calc(50% - 280px + 16px)); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 1001; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; }
+.ai-fab:active { transform: scale(.94); }
+.rich { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
+.rich .ln:empty { height: 6px; }
+.rich .li { padding-left: 4px; }

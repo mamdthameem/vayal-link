@@ -3,6 +3,31 @@ import { useT } from '../lib/i18n'
 import { Page } from '../components/ui'
 import { backend } from '../lib/backend'
 
+// Minimal formatting for AI replies: **bold**, *italic*, bullet lines.
+function inline(line, key) {
+  return line.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g).map((part, i) =>
+    /^\*\*[^*]+\*\*$/.test(part) ? <b key={key + i}>{part.slice(2, -2)}</b> : /^\*[^*\s][^*]*\*$/.test(part) ? <i key={key + i}>{part.slice(1, -1)}</i> : part,
+  )
+}
+function Rich({ text }) {
+  return (
+    <span className="rich">
+      {String(text)
+        .replace(/^#{1,6}\s*/gm, '')
+        .split('\n')
+        .map((line, i) => {
+          const bullet = line.match(/^\s*[*-]\s+(.*)$/)
+          return (
+            <span key={i} className={bullet ? 'li' : 'ln'}>
+              {bullet ? '• ' : ''}
+              {inline(bullet ? bullet[1] : line, i + '-')}
+            </span>
+          )
+        })}
+    </span>
+  )
+}
+
 const FAQ = ['book', 'pool', 'sell', 'rescue', 'provider']
 // Chat survives moving between screens (cleared when the app restarts).
 let saved = []
@@ -69,7 +94,7 @@ export default function Assistant() {
         {msgs.map((m, i) => (
           <div key={i} className={'bubble ' + (m.role === 'user' ? 'me' : 'bot')}>
             {m.note && <small className="sub">{m.note}</small>}
-            {m.content}
+            <Rich text={m.content} />
           </div>
         ))}
         {busy && <div className="bubble bot typing">{t('assistant_thinking')}</div>}

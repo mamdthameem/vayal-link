@@ -223,20 +223,13 @@ export function VillageSelect({ value, onChange }) {
         ) : (
           <select value={cur ? 'id:' + cur.id : ''} onChange={chooseVillage} disabled={!f.block}>
             <option value="">{t('choose_village')}</option>
-            {inBlock.map((v) => (
-              <option key={v.id} value={'id:' + v.id}>
-                {villageName(v)}
-              </option>
-            ))}
-            {listed.length > 0 && (
-              <optgroup label={t('more_villages')}>
-                {listed.map((n) => (
-                  <option key={n} value={'new:' + n}>
-                    {n}
-                  </option>
-                ))}
-              </optgroup>
-            )}
+            {[...inBlock.map((v) => [villageName(v), 'id:' + v.id]), ...listed.map((n) => [n, 'new:' + n])]
+              .sort((x, y) => x[0].localeCompare(y[0]))
+              .map(([label, val]) => (
+                <option key={val} value={val}>
+                  {label}
+                </option>
+              ))}
             <option value="__other">➕ {t('other_village')}</option>
           </select>
         )}

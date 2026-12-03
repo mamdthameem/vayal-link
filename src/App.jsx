@@ -109,6 +109,14 @@ export default function App() {
       <div className="app">
         {s.sync.status === 'offline' && <div className="offline-bar">📴 {t('offline_banner')}</div>}
         <Screen key={stack.length + top.screen + JSON.stringify(top.params)} params={top.params} />
+        {top.screen !== 'assistant' && (
+          <button className="ai-fab" aria-label={t('assistant')} title={t('assistant')} onClick={() => nav.go('assistant')}>
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+              <path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-4.5 3.6A.6.6 0 0 1 3.5 21v-3.2A2 2 0 0 1 2 16V6a2 2 0 0 1 2-2z" opacity=".95" />
+              <path fill="#1f6f3a" d="M12 6.6l1.05 2.6 2.6 1.05-2.6 1.05L12 13.9l-1.05-2.6-2.6-1.05 2.6-1.05zM16.6 11.6l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5zM7.6 12.4l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z" />
+            </svg>
+          </button>
+        )}
         <nav className="bottom-nav">
           {TABS.map(([k, icon, label]) => {
             const n = k === 'alerts' ? s.notifications.filter((x) => x.userId === user.id && !x.read).length : 0

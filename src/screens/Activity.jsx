@@ -166,7 +166,6 @@ export function Profile() {
         </div>
       </Card>
       <div className="stack">
-        <button className="btn ghost block" onClick={() => nav.go('assistant')}>🤖 {t('assistant')}</button>
         {me.roles.some((r) => ['machinery', 'labour', 'transport', 'processing'].includes(r)) && (
           <button className="btn ghost block" onClick={() => nav.go('provider')}>{t('provider_dashboard')}</button>
         )}
