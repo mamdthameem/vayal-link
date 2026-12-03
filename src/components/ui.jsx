@@ -170,9 +170,11 @@ export function VillageSelect({ value, onChange }) {
   const inState = s.villages.filter((v) => same(v.state, f.state))
   const inDistrict = inState.filter((v) => same(v.district, f.district))
   const inBlock = inDistrict.filter((v) => same(v.block, f.block))
-  const states = uniq([...geoStates(), ...s.villages.map((v) => v.state)])
-  const districts = f.state ? uniq([...geoDistricts(f.state), ...inState.map((v) => v.district)]) : []
-  const blocks = f.district ? uniq([...geoBlocks(f.state, f.district), ...inDistrict.map((v) => v.block)]) : []
+  // Official lists only, so a mistyped name can never become a dropdown choice.
+  const official = (geo, own) => (geo.length ? uniq(geo) : uniq(own))
+  const states = official(geoStates(), s.villages.map((v) => v.state))
+  const districts = f.state ? official(geoDistricts(f.state), inState.map((v) => v.district)) : []
+  const blocks = f.district ? official(geoBlocks(f.state, f.district), inDistrict.map((v) => v.block)) : []
   const known = new Set(inBlock.flatMap((v) => [v.name, v.ta, v.ml, v.hi, v.kn].filter(Boolean).map(norm)))
   const listed = f.block ? geoVillages(f.state, f.district).filter((n) => !known.has(norm(n))) : []
   const cur = inBlock.find((v) => v.id === value)
@@ -190,8 +192,9 @@ export function VillageSelect({ value, onChange }) {
     if (v.startsWith('new:')) addVillage(v.slice(4))
   }
   const addVillage = (name) => {
-    name = name.trim()
-    if (!name) return
+    name = name.trim().replace(/\s+/g, ' ')
+    if (name.length < 3 || !/\p{L}/u.test(name)) return
+    name = name.charAt(0).toUpperCase() + name.slice(1)
     const nf = { ...f, village: name }
     pick(findVillage(getState().villages, nf) || ensureVillage({ ...nf, pos: geoPos(f.state, f.district, f.block) }))
   }
@@ -216,7 +219,7 @@ export function VillageSelect({ value, onChange }) {
         {typing ? (
           <div className="row gap">
             <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('type_village')} onKeyDown={(e) => e.key === 'Enter' && addVillage(typed)} />
-            <button type="button" className="btn small" onClick={() => addVillage(typed)} disabled={!typed.trim()}>
+            <button type="button" className="btn small" onClick={() => addVillage(typed)} disabled={typed.trim().length < 3}>
               {t('ok')}
             </button>
           </div>
