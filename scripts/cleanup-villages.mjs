@@ -9,7 +9,7 @@ const RENAME_BLOCK = { Kilpennathur: 'Keelpennathur' }
 const rows = await (await fetch(U + '?select=coll,id,data', { headers: H })).json()
 const out = []
 for (const id of JUNK) {
-  const used = rows.filter((r) => !(r.coll === 'villages' && r.id === id) && JSON.stringify(r.data).includes('"' + id + '"'))
+  const used = rows.filter((r) => r.coll !== 'audit' && !(r.coll === 'villages' && r.id === id) && JSON.stringify(r.data).includes('"' + id + '"'))
   if (used.length) { out.push(`kept ${id} (used by ${used.map((r) => r.coll + '/' + r.id).join(',')})`); continue }
   const r = await fetch(`${U}?coll=eq.villages&id=eq.${id}`, { method: 'DELETE', headers: H })
   out.push(`deleted ${id}: ${r.status}`)
