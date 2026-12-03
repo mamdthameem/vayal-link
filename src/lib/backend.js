@@ -49,6 +49,11 @@ function supabaseBackend() {
     async removeAll() {
       check(await sb.from(TABLE).delete().neq('coll', '__none__'))
     },
+    async ask(body) {
+      const { data, error } = await sb.functions.invoke('vayal-assistant', { body })
+      if (error) throw new Error(error.message || 'assistant error')
+      return data
+    },
     subscribe(onChange, onStatus) {
       const ch = sb
         .channel('vl_records_live')
@@ -71,6 +76,7 @@ function mockBackend() {
     upsert: (rows) => req('/upsert', rows),
     remove: (keys) => req('/remove', keys),
     removeAll: () => req('/removeAll', {}),
+    ask: (body) => req('/assistant', body),
     subscribe(onChange, onStatus) {
       const es = new EventSource(MOCK_URL + '/events')
       es.onopen = () => onStatus('up')

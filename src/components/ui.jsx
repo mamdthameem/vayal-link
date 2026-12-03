@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useT } from '../lib/i18n'
 import { compressImage, fmtDate, rupees } from '../lib/util'
 import { CATEGORIES } from '../lib/config'
+import { geoStates, geoDistricts, geoBlocks, geoVillages, geoPos } from '../lib/geo'
 import { sendBooking, report, ensureVillage, getState } from '../lib/store'
 
 export const NavCtx = createContext(null)
@@ -142,8 +143,10 @@ export function findVillage(villages, f) {
 
 export function VillageSelect({ value, onChange }) {
   const { s, t, villageName } = useT()
-  const fromV = (v) => ({ state: v?.state || '', district: v?.district || '', block: v?.block || '', village: v ? villageName(v) : '' })
+  const fromV = (v) => ({ state: v?.state || '', district: v?.district || '', block: v?.block || '' })
   const [f, setF] = useState(() => fromV(s.villages.find((v) => v.id === value)))
+  const [typing, setTyping] = useState(false)
+  const [typed, setTyped] = useState('')
   const lastId = useRef(value)
   useEffect(() => {
     if (value === lastId.current) return
@@ -152,39 +155,92 @@ export function VillageSelect({ value, onChange }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
   const pick = (id) => {
+    setTyping(false)
+    setTyped('')
     if (!id || id === value) return
     lastId.current = id
     onChange({ target: { value: id, type: 'select' } })
   }
-  const change = (k) => (e) => {
+  const same = (a, b) => norm(a) === norm(b)
+  const uniq = (arr) => {
+    const seen = new Map()
+    arr.filter(Boolean).forEach((x) => !seen.has(norm(x)) && seen.set(norm(x), x))
+    return [...seen.values()].sort((a, b) => a.localeCompare(b))
+  }
+  const inState = s.villages.filter((v) => same(v.state, f.state))
+  const inDistrict = inState.filter((v) => same(v.district, f.district))
+  const inBlock = inDistrict.filter((v) => same(v.block, f.block))
+  const states = uniq([...geoStates(), ...s.villages.map((v) => v.state)])
+  const districts = f.state ? uniq([...geoDistricts(f.state), ...inState.map((v) => v.district)]) : []
+  const blocks = f.district ? uniq([...geoBlocks(f.state, f.district), ...inDistrict.map((v) => v.block)]) : []
+  const known = new Set(inBlock.flatMap((v) => [v.name, v.ta, v.ml, v.hi, v.kn].filter(Boolean).map(norm)))
+  const listed = f.block ? geoVillages(f.state, f.district).filter((n) => !known.has(norm(n))) : []
+  const cur = inBlock.find((v) => v.id === value)
+  const level = (k, opts) => (e) => {
     const nf = { ...f, [k]: e.target.value }
+    if (k === 'state') nf.district = nf.block = ''
+    if (k === 'district') nf.block = ''
     setF(nf)
-    pick(findVillage(s.villages, nf))
+    setTyping(false)
   }
-  const commitTyped = () => {
-    if (!f.village.trim()) return
-    pick(findVillage(getState().villages, f) || ensureVillage({ ...f, village: f.village.trim() }))
+  const chooseVillage = (e) => {
+    const v = e.target.value
+    if (v === '__other') return setTyping(true)
+    if (v.startsWith('id:')) return pick(v.slice(3))
+    if (v.startsWith('new:')) addVillage(v.slice(4))
   }
-  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort()
-  const scope = (k) => s.villages.filter((v) => ['state', 'district', 'block'].slice(0, ['state', 'district', 'block', 'village'].indexOf(k)).every((p) => !norm(f[p]) || norm(f[p]) === norm(v[p])))
-  const opts = {
-    state: uniq(s.villages.map((v) => v.state)),
-    district: uniq(scope('district').map((v) => v.district)),
-    block: uniq(scope('block').map((v) => v.block)),
-    village: uniq(scope('village').map((v) => villageName(v))),
+  const addVillage = (name) => {
+    name = name.trim()
+    if (!name) return
+    const nf = { ...f, village: name }
+    pick(findVillage(getState().villages, nf) || ensureVillage({ ...nf, pos: geoPos(f.state, f.district, f.block) }))
   }
+  const sel = (k, opts, ph) => (
+    <Field key={k} label={t('lvl_' + k)}>
+      <select value={f[k]} onChange={level(k)} disabled={!opts.length}>
+        <option value="">{ph}</option>
+        {opts.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
   return (
     <>
-      {['state', 'district', 'block', 'village'].map((k) => (
-        <Field key={k} label={t('lvl_' + k)}>
-          <input value={f[k]} onChange={change(k)} onBlur={commitTyped} list={'loc-' + k} autoComplete="off" />
-          <datalist id={'loc-' + k}>
-            {opts[k].map((o) => (
-              <option key={o} value={o} />
+      {sel('state', states, t('choose_state'))}
+      {sel('district', districts, t('choose_district'))}
+      {sel('block', blocks, t('choose_block'))}
+      <Field label={t('lvl_village')} hint={f.block && !cur && !typing ? t('choose_village_block') : null}>
+        {typing ? (
+          <div className="row gap">
+            <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('type_village')} onKeyDown={(e) => e.key === 'Enter' && addVillage(typed)} />
+            <button type="button" className="btn small" onClick={() => addVillage(typed)} disabled={!typed.trim()}>
+              {t('ok')}
+            </button>
+          </div>
+        ) : (
+          <select value={cur ? 'id:' + cur.id : ''} onChange={chooseVillage} disabled={!f.block}>
+            <option value="">{t('choose_village')}</option>
+            {inBlock.map((v) => (
+              <option key={v.id} value={'id:' + v.id}>
+                {villageName(v)}
+              </option>
             ))}
-          </datalist>
-        </Field>
-      ))}
+            {listed.length > 0 && (
+              <optgroup label={t('more_villages')}>
+                {listed.map((n) => (
+                  <option key={n} value={'new:' + n}>
+                    {n}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <option value="__other">➕ {t('other_village')}</option>
+          </select>
+        )}
+      </Field>
     </>
   )
 }

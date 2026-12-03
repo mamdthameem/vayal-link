@@ -14,11 +14,12 @@ import Provider from './screens/Provider'
 import Admin from './screens/Admin'
 import { ServiceSearch, RequestView } from './screens/Service'
 import { Activity, Alerts, Profile } from './screens/Activity'
+import Assistant from './screens/Assistant'
 
 const SCREENS = {
   home: Home, harvest: Harvest, pool: Pool, rescue: Rescue, calendar: Calendar, map: MapScreen, loop: Loop,
   provider: Provider, admin: Admin, search: ServiceSearch, request: RequestView, activity: Activity, alerts: Alerts,
-  profile: Profile, editProfile: () => <ProfileForm edit />,
+  profile: Profile, assistant: Assistant, editProfile: () => <ProfileForm edit />,
 }
 const TABS = [
   ['home', '🏠', 'nav_home'],

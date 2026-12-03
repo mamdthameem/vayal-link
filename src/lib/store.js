@@ -151,6 +151,7 @@ function load() {
         synced = server
         data = fromMap(merged)
       }
+      fixLegacy()
       sync = { ...sync, ready: true }
       if (session.userId && !data.users.some((u) => u.id === session.userId)) session = { ...session, userId: null }
       setStatus(liveUp ? 'online' : 'offline')
@@ -231,6 +232,16 @@ if (backend) {
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && load())
   if (typeof window !== 'undefined') window.addEventListener('online', () => load())
 }
+// Early demo data used placeholder district/block names; the pilot villages are in Tiruvannamalai block.
+function fixLegacy() {
+  if (!data.villages.some((v) => v.district === 'Pilot District' || v.block === 'Pilot Block')) return
+  data.villages = data.villages.map((v) =>
+    v.district === 'Pilot District' || v.block === 'Pilot Block'
+      ? { ...v, district: v.district === 'Pilot District' ? 'Tiruvannamalai' : v.district, block: v.block === 'Pilot Block' ? 'Tiruvannamalai' : v.block }
+      : v,
+  )
+}
+if (!backend || synced) fixLegacy()
 export const retrySync = () => load()
 
 export function useStore() {
@@ -640,12 +651,12 @@ export function resetDemo() {
 
 // Village typed as free text: reuse a known one or create it, placed near the
 // other villages of the same block/district so distance matching still works.
-export function ensureVillage({ state, district, block, village }) {
+export function ensureVillage({ state, district, block, village, pos }) {
   const n = (x) => (x || '').trim().toLowerCase()
   const near = [['block', 'district', 'state'], ['district', 'state'], ['state'], []]
     .map((ks) => data.villages.filter((v) => ks.every((k) => n(v[k]) === n({ state, district, block }[k]))))
     .find((vs) => vs.length) || []
-  const avg = (k, d) => (near.length ? near.reduce((a, v) => a + v[k], 0) / near.length : d)
+  const avg = (k, d) => (pos ? pos[k === 'lat' ? 0 : 1] : near.length ? near.reduce((a, v) => a + v[k], 0) / near.length : d)
   const id = uid('v')
   data.villages = [
     ...data.villages,

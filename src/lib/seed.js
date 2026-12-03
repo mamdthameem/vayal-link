@@ -20,7 +20,7 @@ export function buildSeed() {
     { id: 'v_vad', ml: 'വടക്കുപ്പട്ട്', hi: 'वडक्कुपट्टु', kn: 'ವಡಕ್ಕುಪಟ್ಟು', name: 'Vadakkupattu', ta: 'வடக்குப்பட்டு', lat: 12.276, lng: 79.083 },
     { id: 'v_then', ml: 'തെങ്കര', hi: 'तेनकरै', kn: 'ತೆಂಕರೈ', name: 'Thenkarai', ta: 'தென்கரை', lat: 12.196, lng: 79.061 },
     { id: 'v_per', ml: 'പെരിയകുളം', hi: 'पेरियकुलम', kn: 'ಪೆರಿಯಕುಳಂ', name: 'Periyakulam', ta: 'பெரியகுளம்', lat: 12.226, lng: 79.121 },
-  ].map((v) => ({ ...v, state: 'Tamil Nadu', district: 'Pilot District', block: 'Pilot Block' }))
+  ].map((v) => ({ ...v, state: 'Tamil Nadu', district: 'Tiruvannamalai', block: 'Tiruvannamalai' }))
 
   const masters = {
     crops: [

@@ -39,6 +39,12 @@ http
     let b = ''
     req.on('data', (d) => (b += d)).on('end', () => {
       const body = b ? JSON.parse(b) : null
+      if (url.pathname === '/assistant') {
+        // Test stand-in for the AI function: echoes the language and last question.
+        if (process.env.MOCK_AI_DOWN) return res.writeHead(500, cors).end('{}')
+        const last = body.messages[body.messages.length - 1].content
+        return json({ reply: `[${body.lang}] You asked: ${last} (turns: ${body.messages.length}, roles: ${body.roles.join(',')})` })
+      }
       if (url.pathname === '/upsert')
         body.forEach((r) => {
           const k = r.coll + '/' + r.id
