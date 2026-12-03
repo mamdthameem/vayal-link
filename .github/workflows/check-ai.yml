@@ -16,6 +16,6 @@ jobs:
         run: |
           K=sb_publishable_BlKZkeEyiXD_B57cOmkIvA_AzVpJNDr
           v=$(curl -s "https://vfphpupwpfhzlolxpvan.supabase.co/rest/v1/vl_records?coll=eq.villages&select=id,data->>name,data->>block,data->>district" -H "apikey: $K")
-          u=$(curl -s "https://vfphpupwpfhzlolxpvan.supabase.co/rest/v1/vl_records?coll=eq.users&select=id,data->>name,data->>village&id=not.like.u_*" -H "apikey: $K")
-          echo "::notice title=Villages::$(echo "$v" | head -c 3500)"
-          echo "::notice title=Users::$(echo "$u" | head -c 2000)"
+          u=$(curl -s "https://vfphpupwpfhzlolxpvan.supabase.co/rest/v1/vl_records?coll=eq.users&select=id,data->>name,data->>village" -H "apikey: $K")
+          echo "::notice title=Villages::$(echo "$v" | tr -d '\n' | head -c 6000)"
+          echo "::notice title=Users::$(echo "$u" | tr -d '\n' | head -c 6000)"
