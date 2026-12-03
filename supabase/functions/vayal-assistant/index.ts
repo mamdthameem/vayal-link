@@ -1,10 +1,11 @@
 // VAYAL LINK AI Assistant: Supabase Edge Function.
-// Keeps the Anthropic API key on the server (secret ANTHROPIC_API_KEY); the app
-// only sends the chat. Deploy: Supabase dashboard > Edge Functions > Deploy a new
-// function > Via Editor, name "vayal-assistant", paste this file, Deploy.
-import Anthropic from "npm:@anthropic-ai/sdk@1.15.0";
-
-const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+// Uses Google Gemini's free tier. The key stays on the server (secret
+// GEMINI_API_KEY from aistudio.google.com); the app only sends the chat.
+// Deploy: Supabase dashboard > Edge Functions > Deploy a new function > Via Editor,
+// name "vayal-assistant", paste this file, Deploy, and turn off "Verify JWT".
+// Optional secret GEMINI_MODEL to switch models (default gemini-2.5-flash).
+const KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -54,27 +55,26 @@ Deno.serve(async (req) => {
     if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "No question" }, 400);
 
     const system = SYSTEM.replace("{{LANG}}", lang) + (roles ? `\n\nThe current user's roles: ${roles}.` : "");
-    const response = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system,
-      messages,
-    } as any);
-
-    if (response.stop_reason === "refusal") return json({ reply: null, refused: true });
-    const reply = response.content
-      .filter((b: any) => b.type === "text")
-      .map((b: any) => b.text)
-      .join("\n")
+    if (!KEY) return json({ error: "AI key missing" }, 500);
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: system }] },
+        contents: messages.map((m: any) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 1500 },
+      }),
+    });
+    if (r.status === 429) return json({ error: "Too many questions, try again in a minute" }, 429);
+    if (!r.ok) return json({ error: `AI error ${r.status}` }, 502);
+    const data = await r.json();
+    const reply = (data?.candidates?.[0]?.content?.parts ?? [])
+      .map((p: any) => p?.text ?? "")
+      .join("")
       .trim();
+    if (!reply) return json({ reply: null, refused: true });
     return json({ reply });
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return json({ error: "AI key missing or invalid" }, 500);
-    if (e instanceof Anthropic.RateLimitError) return json({ error: "Too many questions, try again in a minute" }, 429);
-    if (e instanceof Anthropic.APIError) return json({ error: `AI error ${e.status}` }, 502);
+  } catch (_e) {
     return json({ error: "Bad request" }, 400);
   }
 });
